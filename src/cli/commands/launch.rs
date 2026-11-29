@@ -5,11 +5,11 @@ use super::{install::pick_loader_version, Context};
 use crate::cli::Cli;
 use mclite::core::{
     config::LauncherConfig,
-    install::{prepare, InstallOptions, PlayRequest, Prepared},
+    install::{prepare, PlayRequest, Prepared},
     instance::{now, Instance, InstanceStore},
-    loaders::LoaderKind,
     rules::Environment,
 };
+use mclite::loaders::LoaderKind;
 use std::path::PathBuf;
 
 /// Resolución del objetivo de `launch`: una instancia guardada o una versión
@@ -126,7 +126,7 @@ fn target_from_instance(ctx: &Context, config: &LauncherConfig, instance: &Insta
         kind: instance.loader,
         mc_version: instance.mc_version.clone(),
         loader_version: instance.loader_version.clone(),
-        game_dir: instance.game_dir(ctx.paths),
+        game_dir: instance.game_dir(&ctx.paths),
         memory_mb: instance.ram_clamped(),
         width: instance.width,
         height: instance.height,

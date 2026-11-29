@@ -5,9 +5,9 @@ use crate::cli::{human_mb, Cli};
 use mclite::core::{
     install::{download, Installed},
     instance::{Instance, InstanceStore},
-    loaders::{self, LoaderKind, LoaderVersion},
     version_json::VersionJson,
 };
+use mclite::loaders::{self, LoaderKind, LoaderVersion};
 
 /// Descarga y deja lista una versión de Minecraft (con su cargador).
 pub(crate) fn install(cli: &Cli) -> mclite::Result<()> {
@@ -133,7 +133,7 @@ fn create_instance(
 
 /// Última versión estable del cargador (o la primera si no hay ninguna marcada).
 /// `None` para vanilla, que no tiene versiones propias.
-fn pick_loader_version(
+pub(crate) fn pick_loader_version(
     cli: &Cli,
     ctx: &Context,
     kind: LoaderKind,

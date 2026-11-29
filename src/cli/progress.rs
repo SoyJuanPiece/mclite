@@ -15,6 +15,7 @@ impl ProgressSink for ConsoleSink {
             ProgressEvent::Total(total) if total > 0 => {
                 println!("  {total} ficheros por revisar");
             }
+            ProgressEvent::Total(_) => {}
             ProgressEvent::Advance(step) => {
                 let done = self.done.fetch_add(step as usize, Ordering::Relaxed) + step as usize;
                 if done % 25 == 0 {

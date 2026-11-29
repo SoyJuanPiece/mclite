@@ -10,23 +10,9 @@ mod commands;
 pub(crate) mod progress;
 pub(crate) mod report;
 
-/// Ayuda de la CLI, reexportada para el arranque sin GUI.
-pub(crate) use commands::HELP;
 
 pub use args::Cli;
 pub use report::{collect_logs, human_mb};
-
-use mclite::core::manifest::VersionFilter;
-
-impl Cli {
-    /// Filtro de versiones deducido de las banderas `--snapshots` / `--old`.
-    pub fn version_filter(&self) -> VersionFilter {
-        VersionFilter {
-            show_snapshots: self.has("snapshots"),
-            show_old: self.has("old"),
-        }
-    }
-}
 
 /// Ejecuta la CLI con `args` ya recortados (sin el nombre del programa).
 pub(crate) fn run(args: &[String]) -> mclite::Result<()> {

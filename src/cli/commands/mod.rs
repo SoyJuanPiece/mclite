@@ -19,7 +19,7 @@ pub(crate) struct Context {
 }
 
 impl Context {
-    fn new(cli: &Cli) -> mclite::Result<Self> {
+    pub(crate) fn new(cli: &Cli) -> mclite::Result<Self> {
         Ok(Self {
             paths: cli.paths()?,
             http: HttpClient::new(),
