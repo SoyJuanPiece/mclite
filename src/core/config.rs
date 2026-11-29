@@ -84,6 +84,16 @@ pub struct LauncherConfig {
     /// "gl" (forzar OpenGL) o "wgpu-gl". Ver `render.rs`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub renderer: Option<String>,
+    /// Imagen de fondo de la ventana (png/jpg/webp). `None` = usar la captura
+    /// más reciente de la instancia seleccionada.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wallpaper: Option<PathBuf>,
+    /// Fondo con imagen activado (si no, fondo liso).
+    #[serde(default = "default_true")]
+    pub wallpaper_enabled: bool,
+    /// Desenfocar la imagen de fondo (más legibilidad, casi gratis: va reducida).
+    #[serde(default = "default_true")]
+    pub wallpaper_blur: bool,
 }
 
 /// Tamaño de ventana guardado entre sesiones.
@@ -136,6 +146,9 @@ impl Default for LauncherConfig {
             crash_logs_auto: true,
             optifine_migrated: false,
             renderer: None,
+            wallpaper: None,
+            wallpaper_enabled: true,
+            wallpaper_blur: true,
         }
     }
 }

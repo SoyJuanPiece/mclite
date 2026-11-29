@@ -42,6 +42,9 @@ pub fn show(app: &mut McLiteApp, ui: &mut Ui) {
     let mut detect = false;
     let mut open_dir: Option<PathBuf> = None;
     let mut accent_change: Option<crate::ui::theme::Accent> = None;
+    let mut wallpaper_on = app.config.wallpaper_enabled;
+    let mut wallpaper_blur = app.config.wallpaper_blur;
+    let mut wallpaper_dirty = false;
     let mut start_update = false;
     let mut apply_premium = false;
     let mut remove_skin = false;
@@ -164,6 +167,53 @@ pub fn show(app: &mut McLiteApp, ui: &mut Ui) {
                         response.on_hover_text(accent.name());
                     }
                 });
+                ui.add_space(6.0);
+                // Fondo de la ventana: imagen personalizada (arrastrada aquí) o
+                // automático con la captura más reciente de la instancia.
+                if ui
+                    .add(egui::Checkbox::new(
+                        &mut wallpaper_on,
+                        "Fondo con imagen (wallpaper)",
+                    ))
+                    .changed()
+                {
+                    wallpaper_dirty = true;
+                }
+                if wallpaper_on {
+                    ui.horizontal(|ui| {
+                        let custom = app.config.wallpaper.is_some();
+                        if ui
+                            .selectable_label(!custom, "Automático (captura reciente)")
+                            .clicked()
+                        {
+                            app.config.wallpaper = None;
+                            wallpaper_dirty = true;
+                        }
+                        if ui
+                            .add_enabled(
+                                custom,
+                                egui::Button::new("Imagen personalizada")
+                                    .fill(if custom { theme::accent() } else { theme::CARD }),
+                            )
+                            .clicked()
+                        {
+                            app.config.wallpaper = None;
+                            wallpaper_dirty = true;
+                        }
+                    });
+                    ui.label(theme::muted(
+                        "Automático usa tu captura más reciente. Para una imagen propia, arrástrala aquí (png, jpg o webp).",
+                    ));
+                    if ui
+                        .add(egui::Checkbox::new(
+                            &mut wallpaper_blur,
+                            "Desenfocar el fondo",
+                        ))
+                        .changed()
+                    {
+                        wallpaper_dirty = true;
+                    }
+                }
             });
             if toggled {
                 app.settings_open = if open { None } else { Some("APPEARANCE") };
@@ -602,6 +652,11 @@ pub fn show(app: &mut McLiteApp, ui: &mut Ui) {
             ui.add_space(16.0);
         });
 
+    if wallpaper_dirty {
+        app.config.wallpaper_enabled = wallpaper_on;
+        app.config.wallpaper_blur = wallpaper_blur;
+        let _ = app.config.save(&app.paths);
+    }
     if let Some(accent) = accent_change {
         app.config.accent = Some(accent.key().to_string());
         crate::ui::theme::set_accent(accent);
