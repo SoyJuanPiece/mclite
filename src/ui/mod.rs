@@ -12,4 +12,5 @@ pub mod instances;
 pub mod new_instance;
 pub mod settings;
 pub mod theme;
+pub mod topbar;
 pub mod widgets;

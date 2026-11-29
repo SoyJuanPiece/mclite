@@ -2279,6 +2279,9 @@ impl eframe::App for McLiteApp {
             theme::SIDEBAR
         };
 
+        // Barra superior: logo, pestañas y cuenta (siempre encima del fondo).
+        crate::ui::topbar::show(self, ctx, bg_tex.is_some());
+
         // Barra de estado degradada, esquinas superiores redondeadas.
         egui::TopBottomPanel::bottom("status_bar")
             .frame(

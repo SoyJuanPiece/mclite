@@ -6,7 +6,6 @@
 
 use egui::{Color32, CornerRadius, RichText, Sense, Ui, Vec2};
 
-use crate::LAUNCHER_VERSION;
 
 use crate::app::{McLiteApp, Screen};
 use crate::loaders::LoaderKind;
@@ -140,12 +139,7 @@ pub fn show(app: &mut McLiteApp, ui: &mut Ui) {
         }
     }
 
-    let screen = app.screen;
-    let nick = app.config.username_or_default();
     let mut picked: Option<String> = None;
-    let mut go_new = false;
-    let mut go_home = false;
-    let mut go_settings = false;
     // Doble clic sobre una fila = JUGAR esa instancia.
     let mut play: Option<String> = None;
     // Menú contextual abierto (slug): se muestra tras el frame.
@@ -155,58 +149,7 @@ pub fn show(app: &mut McLiteApp, ui: &mut Ui) {
         .fill(theme::SIDEBAR)
         .inner_margin(egui::Margin::same(12))
         .show(ui, |ui| {
-            // ── Marca + cuenta, en una fila compacta ─────────────────────────
-            ui.horizontal(|ui| {
-                theme::grass_block(ui, 26.0);
-                ui.label(
-                    RichText::new("McLite")
-                        .size(19.0)
-                        .family(theme::semibold())
-                        .color(theme::TEXT),
-                );
-                ui.label(theme::muted(format!("v{LAUNCHER_VERSION}")));
-            });
-            ui.add_space(6.0);
-
-            // Cuenta: avatar pequeño + nick; el clic lleva a Ajustes.
-            let user = ui
-                .horizontal(|ui| {
-                    theme::avatar(ui, &nick, 18.0);
-                    ui.label(RichText::new(&nick).size(12.5).color(theme::MUTED));
-                })
-                .response
-                .interact(Sense::click());
-            if user.clicked() {
-                go_settings = true;
-            }
-            user.on_hover_text(format!("Cuenta offline de {nick} — clic para cambiar el nick"));
-            ui.add_space(8.0);
-
-            // ── Navegación ──────────────────────────────────────────────────
-            if side_item(
-                ui,
-                &app.paths,
-                screen == Screen::Home, "▶  Jugar", None, None, None, None, theme::TEXT)
-                .clicked()
-            {
-                go_home = true;
-            }
-            if side_item(
-                ui,
-                &app.paths,
-                screen == Screen::Settings,
-                "⚙  Ajustes",
-                None,
-                None,
-                None,
-                None,
-                theme::TEXT,
-            )
-            .clicked()
-            {
-                go_settings = true;
-            }
-            // Acción destacada, no navegación.
+            // Acción destacada: crear instancia (la navegación vive en la barra superior).
             let create =
                 egui::Button::new(RichText::new("+  Nueva instancia").family(theme::semibold()))
                     .fill(theme::accent().gamma_multiply(0.25))
@@ -214,9 +157,8 @@ pub fn show(app: &mut McLiteApp, ui: &mut Ui) {
                     .corner_radius(CornerRadius::same(8))
                     .min_size(Vec2::new(ui.available_width(), 30.0));
             if ui.add(create).clicked() {
-                go_new = true;
+                app.open_new();
             }
-
             ui.add_space(8.0);
 
             // ── Lista agrupada ──────────────────────────────────────────────
@@ -266,16 +208,6 @@ pub fn show(app: &mut McLiteApp, ui: &mut Ui) {
                 });
         });
 
-    if go_home {
-        app.screen = Screen::Home;
-        app.confirm_delete = None;
-    }
-    if go_new {
-        app.open_new();
-    }
-    if go_settings {
-        app.screen = Screen::Settings;
-    }
     if let Some(slug) = picked {
         app.selected = Some(slug);
         app.screen = Screen::Home;

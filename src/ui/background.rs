@@ -78,7 +78,7 @@ pub fn paint(ctx: &egui::Context, tex: Option<&TextureHandle>) {
             Color32::WHITE,
         );
     } else {
-        painter.rect_filled(screen, 0, theme::BG);
+        paint_default(&painter, screen);
     }
 
     // Degradado oscuro: menos tapado arriba (se adivina la imagen), más en la
@@ -106,6 +106,39 @@ fn gradient_rect(painter: &egui::Painter, rect: Rect, top: Color32, bottom: Colo
     mesh.add_triangle(base, base + 1, base + 2);
     mesh.add_triangle(base, base + 2, base + 3);
     painter.add(egui::Shape::mesh(mesh));
+}
+
+/// Fondo por defecto (sin imagen): degradado profundo + resplandores suaves
+/// del acento, para que la ventana luzca "CMClient" desde el primer arranque
+/// sin depender de capturas o imágenes del usuario.
+fn paint_default(painter: &egui::Painter, screen: Rect) {
+    gradient_rect(
+        painter,
+        screen,
+        Color32::from_rgb(0x10, 0x17, 0x13),
+        Color32::from_rgb(0x06, 0x08, 0x07),
+    );
+    glow(painter, screen.left_top() + egui::vec2(60.0, -20.0), screen.height() * 0.9, theme::accent(), 0.10);
+    glow(
+        painter,
+        screen.right_bottom() - egui::vec2(40.0, 60.0),
+        screen.height() * 0.7,
+        theme::accent_soft(),
+        0.05,
+    );
+}
+
+/// Resplandor radial simulado con anillos concéntricos (barato y estable).
+fn glow(painter: &egui::Painter, center: egui::Pos2, radius: f32, color: Color32, strength: f32) {
+    let steps = 7;
+    for i in 0..steps {
+        let t = i as f32 / steps as f32;
+        painter.circle_filled(
+            center,
+            radius * (1.0 - t * 0.75),
+            color.gamma_multiply(strength * (1.0 - t)),
+        );
+    }
 }
 
 /// Decide qué imagen usar de fondo: la personalizada si existe y sigue ahí;

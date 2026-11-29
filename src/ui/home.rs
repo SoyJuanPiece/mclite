@@ -223,7 +223,7 @@ fn hero(
     loader: crate::loaders::LoaderKind,
     mc: &str,
     loader_version: Option<&str>,
-    profile_label: &str,
+    chips: &[(&str, String)],
 ) {
     let inner = egui::Frame::new()
         .fill(Color32::from_black_alpha(110))
@@ -276,7 +276,14 @@ fn hero(
                 if let Some(version) = loader_version {
                     widgets::badge(ui, version, theme::CARD_ELEVATED);
                 }
-                widgets::badge(ui, profile_label, theme::accent_soft().gamma_multiply(0.6));
+            });
+            ui.add_space(8.0);
+            // Fichas de datos al estilo CMClient: RAM, resolución y perfil.
+            ui.horizontal(|ui| {
+                for (label, value) in chips {
+                    theme::chip(ui, label, value);
+                    ui.add_space(4.0);
+                }
             });
             ui.add_space(2.0);
         });
@@ -364,24 +371,23 @@ fn detail(ui: &mut Ui, app: &mut McLiteApp, slug: &str) {
     }
     ui.add_space(4.0);
 
+    let chips = [
+        ("RAM", format!("{} MB", instance.ram_clamped())),
+        ("Resolución", format!("{}×{}", instance.width, instance.height)),
+        ("Perfil", instance.performance_profile.label().to_string()),
+    ];
     hero(
         ui,
         &app.paths,
         &instance.name,
         &nick,
-        &format!(
-            "{} · {} MB de RAM · {}×{}",
-            instance.version_id(),
-            instance.ram_clamped(),
-            instance.width,
-            instance.height
-        ),
+        &instance.version_id(),
         &instance.game_dir(&app.paths).display().to_string(),
         instance.icon.as_deref(),
         instance.loader,
         &instance.mc_version,
         instance.loader_version.as_deref(),
-        instance.performance_profile.label(),
+        &chips,
     );
     ui.add_space(14.0);
 
