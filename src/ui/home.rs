@@ -226,10 +226,11 @@ fn hero(
     profile_label: &str,
 ) {
     let inner = egui::Frame::new()
-        .fill(Color32::from_rgb(0x1B, 0x2B, 0x1B))
-        .stroke(Stroke::new(1.0_f32, theme::BORDER))
-        .corner_radius(CornerRadius::same(10))
-        .inner_margin(egui::Margin::same(14))
+        .fill(Color32::from_black_alpha(110))
+        .stroke(Stroke::new(1.0_f32, theme::accent().gamma_multiply(0.55)))
+        .corner_radius(CornerRadius::same(14))
+        .shadow(theme::glow_shadow())
+        .inner_margin(egui::Margin::same(16))
         .show(ui, |ui| {
             ui.add_space(2.0);
             ui.horizontal(|ui| {
@@ -385,77 +386,67 @@ fn detail(ui: &mut Ui, app: &mut McLiteApp, slug: &str) {
     ui.add_space(14.0);
 
     // ── Acciones: JUGAR + columna de gestión a la derecha ────────────────────
-    ui.horizontal(|ui| {
-        let width = ui.available_width() - 130.0;
-        let play = egui::Button::new(
-            RichText::new("▶  JUGAR").size(22.0).strong().color(Color32::WHITE),
-        )
-        .fill(theme::accent())
-        .corner_radius(CornerRadius::same(14))
-        .min_size(egui::vec2(width, 58.0));
-        let play_response = egui::Frame::new()
-            .shadow(theme::glow_shadow())
-            .show(ui, |ui| ui.add_enabled(!busy, play))
-            .inner;
-        if play_response.clicked() {
-            action = Some(Action::Play);
-        }
-
-        ui.vertical(|ui| {
-            let small = |text: &str| {
-                egui::Button::new(RichText::new(text).size(12.5))
-                    .fill(theme::CARD)
-                    .stroke(Stroke::new(1.0_f32, theme::BORDER))
-                    .corner_radius(CornerRadius::same(8))
-                    .min_size(egui::vec2(120.0, 12.0))
-            };
-            if ui.add(small("Carpeta")).clicked() {
-                open_dir = true;
-            }
-            if ui.add_enabled(!busy, small("Editar")).clicked() {
-                action = Some(Action::Edit);
-            }
-            if ui.add_enabled(!busy, small("Reparar")).clicked() {
-                action = Some(Action::Repair);
-            }
-            let label = if confirm {
-                "¿Borrar de verdad?"
-            } else {
-                "Borrar"
-            };
-            if ui
-                .add(
-                    egui::Button::new(RichText::new(label).size(12.5).color(if confirm {
-                        theme::DANGER
-                    } else {
-                        theme::TEXT
-                    }))
-                    .fill(theme::CARD)
-                    .stroke(Stroke::new(
-                        1.0_f32,
-                        if confirm { theme::DANGER } else { theme::BORDER },
-                    ))
-                    .corner_radius(CornerRadius::same(8))
-                    .min_size(egui::vec2(120.0, 12.0)),
-                )
-                .clicked()
-            {
-                if confirm {
-                    action = Some(Action::Delete);
-                } else {
-                    app.confirm_delete = Some(slug.to_string());
-                }
-            }
-        });
-    });
-
-    if let Some(job) = &app.job {
-        ui.add_space(6.0);
+    // ── Botón JUGAR gigante: degradado + glow; mientras descarga, se convierte
+    // en barra de progreso integrada (porcentaje grande en el centro) ──────
+    let play_label = if jugando { "●  EN PARTIDA" } else { "▶  JUGAR" };
+    let progress = app.job.as_ref().map(|job| {
         let eta = job
             .speed_and_eta()
             .map(|(speed, eta)| format!("{:.0}/s · queda {}", speed, eta));
-        widgets::progress(ui, &job.label, &job.phase, job.done, job.total, eta);
+        (job.done, job.total, job.label.as_str(), job.phase.as_str(), eta)
+    });
+    if widgets::hero_button(ui, play_label, !busy, progress) {
+        action = Some(Action::Play);
     }
+    ui.add_space(6.0);
+
+    // Acciones de gestión, en fila bajo el botón.
+    ui.horizontal(|ui| {
+        let small = |text: &str| {
+            egui::Button::new(RichText::new(text).size(12.5))
+                .fill(theme::CARD)
+                .stroke(Stroke::new(1.0_f32, theme::BORDER))
+                .corner_radius(CornerRadius::same(8))
+                .min_size(egui::vec2(120.0, 12.0))
+        };
+        if ui.add(small("Carpeta")).clicked() {
+            open_dir = true;
+        }
+        if ui.add_enabled(!busy, small("Editar")).clicked() {
+            action = Some(Action::Edit);
+        }
+        if ui.add_enabled(!busy, small("Reparar")).clicked() {
+            action = Some(Action::Repair);
+        }
+        let label = if confirm {
+            "¿Borrar de verdad?"
+        } else {
+            "Borrar"
+        };
+        if ui
+            .add(
+                egui::Button::new(RichText::new(label).size(12.5).color(if confirm {
+                    theme::DANGER
+                } else {
+                    theme::TEXT
+                }))
+                .fill(theme::CARD)
+                .stroke(Stroke::new(
+                    1.0_f32,
+                    if confirm { theme::DANGER } else { theme::BORDER },
+                ))
+                .corner_radius(CornerRadius::same(8))
+                .min_size(egui::vec2(120.0, 12.0)),
+            )
+            .clicked()
+        {
+            if confirm {
+                action = Some(Action::Delete);
+            } else {
+                app.confirm_delete = Some(slug.to_string());
+            }
+        }
+    });
 
     // ── Mods (Fase 2): solo con cargador que los usa ────────────────────────
     let has_loader = !matches!(

@@ -2255,18 +2255,42 @@ impl eframe::App for McLiteApp {
             self.screen_fade = (self.screen_fade + delta / 0.18).min(1.0);
         }
 
+        // Fondo de la ventana (wallpaper) detrás de todos los paneles: imagen
+        // del usuario o captura reciente, con degradado oscuro encima.
+        let bg_path = if self.config.wallpaper_enabled {
+            let latest = if self.extras_for.as_deref() == self.selected.as_deref() {
+                self.shots_cache.first().map(|shot| shot.path.clone())
+            } else {
+                None
+            };
+            crate::ui::background::resolve_path(self.config.wallpaper.as_ref(), latest.as_deref())
+        } else {
+            None
+        };
+        let bg_tex = bg_path.and_then(|path| {
+            crate::ui::background::texture(ctx, &path, self.config.wallpaper_blur)
+        });
+        crate::ui::background::paint(ctx, bg_tex.as_ref());
+        // Con imagen de fondo, los paneles se vuelven translúcidos (efecto
+        // "glass"); sin ella, conservan su color sólido de siempre.
+        let panel_fill = if bg_tex.is_some() {
+            egui::Color32::from_black_alpha(150)
+        } else {
+            theme::SIDEBAR
+        };
+
         // Barra de estado degradada, esquinas superiores redondeadas.
         egui::TopBottomPanel::bottom("status_bar")
             .frame(
                 egui::Frame::new()
-                    .fill(theme::SIDEBAR)
+                    .fill(panel_fill)
                     .inner_margin(egui::Margin::same(6))
                     .corner_radius(egui::CornerRadius { nw: 8, ne: 8, sw: 0, se: 0 }),
             )
             .show(ctx, |ui| self.status_bar(ui));
 
         egui::SidePanel::left("instances")
-            .frame(egui::Frame::new().fill(theme::SIDEBAR))
+            .frame(egui::Frame::new().fill(panel_fill))
             .default_width(244.0)
             .min_width(208.0)
             .max_width(320.0)
@@ -2275,7 +2299,13 @@ impl eframe::App for McLiteApp {
 
         let screen = self.screen;
         let fade = self.screen_fade;
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new().fill(if bg_tex.is_some() {
+                egui::Color32::from_black_alpha(170)
+            } else {
+                theme::BG
+            }))
+            .show(ctx, |ui| {
             // Entrada de pantalla: pequeño desplazamiento vertical que se asienta.
             let offset = (1.0 - fade) * 10.0;
             egui::Frame::new()
@@ -2369,9 +2399,25 @@ impl McLiteApp {
                     }
                 }
                 "png" => {
-                    match crate::core::skins::from_local_png(&path) {
-                        Ok(bytes) => self.apply_skin_bytes(bytes),
-                        Err(err) => self.error = Some(err.to_string()),
+                    // En Ajustes, una imagen arrastrada se convierte en fondo;
+                    // en el resto de pantallas, un .png sigue siendo una skin.
+                    if self.screen == Screen::Settings {
+                        self.set_wallpaper(path);
+                    } else {
+                        match crate::core::skins::from_local_png(&path) {
+                            Ok(bytes) => self.apply_skin_bytes(bytes),
+                            Err(err) => self.error = Some(err.to_string()),
+                        }
+                    }
+                }
+                "jpg" | "jpeg" | "webp" => {
+                    if self.screen == Screen::Settings {
+                        self.set_wallpaper(path);
+                    } else {
+                        self.notify(
+                            "Para usar la imagen de fondo, arrástrala estando en Ajustes",
+                            ToastKind::Error,
+                        );
                     }
                 }
                 other => self.notify(
@@ -2380,6 +2426,14 @@ impl McLiteApp {
                 ),
             }
         }
+    }
+
+    /// Usa una imagen arrastrada como fondo de la ventana.
+    pub fn set_wallpaper(&mut self, path: std::path::PathBuf) {
+        self.config.wallpaper = Some(path);
+        self.config.wallpaper_enabled = true;
+        let _ = self.config.save(&self.paths);
+        self.notify("Fondo actualizado", ToastKind::Ok);
     }
 
     /// Instala un .mrpack arrastrado a la ventana (flujo del pack).
